@@ -20,7 +20,8 @@ public record IntSetting(ResourceLocation id, int defaultValue, int min, int max
 
     /** The current value, always within the range. */
     public int value() {
-        int chosen = SettingValues.get(id) instanceof Integer number ? number : defaultValue;
+        Integer stored = SettingValues.getInt(id);
+        int chosen = stored != null ? stored : defaultValue;
         return Math.max(min, Math.min(max, chosen));
     }
 }

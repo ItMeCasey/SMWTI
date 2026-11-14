@@ -28,6 +28,7 @@ public final class Smwti {
 
     public Smwti(IEventBus modBus, ModContainer container) {
         container.registerConfig(ModConfig.Type.CLIENT, SmwtiConfig.SPEC);
+        container.registerConfig(ModConfig.Type.CLIENT, SmwtiOptionsConfig.SPEC, SmwtiOptionsConfig.FILE);
         container.registerConfig(ModConfig.Type.SERVER, SmwtiServerConfig.SPEC);
         modBus.addListener(LookChannel::register);
         // Plugins other mods ship are found and created once every mod has been constructed.

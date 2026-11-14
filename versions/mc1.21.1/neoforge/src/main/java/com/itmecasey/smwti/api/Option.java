@@ -12,6 +12,7 @@ import net.minecraft.resources.ResourceLocation;
 public record Option(ResourceLocation id, boolean defaultValue) implements Setting {
     /** Whether the option is on right now. */
     public boolean enabled() {
-        return SettingValues.get(id) instanceof Boolean chosen ? chosen : defaultValue;
+        Boolean chosen = SettingValues.getBoolean(id);
+        return chosen != null ? chosen : defaultValue;
     }
 }

@@ -15,7 +15,7 @@ Status: in development (version 2026.11.2). See `PLAN.md`.
 - Sneak for the long form, which lists more (the default; change it in the settings): the registry id, the block's state, more items.
 - Hold-to-show (Left Alt, switched on in the settings), a compact mode, and Shift+F10 to hide what you are looking at, with a list in the settings to show things again.
 - Themes (dark, light, vanilla, clear, modern; modern is the default) and the backdrop's opacity (80% by default) are in the settings. "Move overlay..." there lets you drag the panel anywhere on the screen; the panel clings softly to the centers and corners, keeps clear of the screen's edges and stays off the hotbar, and the spot is remembered as a fraction of the screen, so it survives window and size changes.
-- F10 switches the overlay on and off and Control+F10 opens the settings screen; both keys can be changed in Controls. Settings are also in `config/smwti-client.toml`.
+- F10 switches the overlay on and off and Control+F10 opens the settings screen; both keys can be changed in Controls. Settings are also in `config/smwti-client.toml`; the choices for settings other mods add and the list of things you hid are in `config/smwti-options.toml`. Builds before 2026.11.7 kept those two in `config/smwti-options.json` and `config/smwti-hidden.json`; the first start of a newer build imports them (the old files are left as they are).
 
 ### Server settings
 

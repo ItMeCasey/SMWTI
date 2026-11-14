@@ -22,7 +22,8 @@ public record ChoiceSetting(ResourceLocation id, List<String> choices, String de
 
     /** The current value, always one of the choices. */
     public String value() {
-        return SettingValues.get(id) instanceof String chosen && choices.contains(chosen) ? chosen : defaultValue;
+        String chosen = SettingValues.getString(id);
+        return chosen != null && choices.contains(chosen) ? chosen : defaultValue;
     }
 
     /** The translation key of one choice's label. */

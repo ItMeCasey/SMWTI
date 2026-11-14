@@ -27,6 +27,7 @@ public final class Smwti {
 
     public Smwti(FMLJavaModLoadingContext context) {
         context.registerConfig(ModConfig.Type.CLIENT, SmwtiConfig.SPEC);
+        context.registerConfig(ModConfig.Type.CLIENT, SmwtiOptionsConfig.SPEC, SmwtiOptionsConfig.FILE);
         context.registerConfig(ModConfig.Type.SERVER, SmwtiServerConfig.SPEC);
         LookChannel.register();
         // Plugins other mods ship are found and created once every mod has been constructed.

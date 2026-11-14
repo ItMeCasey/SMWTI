@@ -1,0 +1,6 @@
+{
+  "examplemod:show_energy": true,
+  "examplemod:rows": 5,
+  "examplemod:unit": "percent",
+  "othermod:compact": false
+}

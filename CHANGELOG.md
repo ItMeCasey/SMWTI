@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026.11.7 (all ten builds)
+
+- Everything that is a setting now lives in the loader's own config. The choices for the settings other mods add, and the list of blocks and entities you hid, moved from `config/smwti-options.json` and `config/smwti-hidden.json` to `config/smwti-options.toml` (Forge and NeoForge config, with comments). Their number is not known when the loader builds the config, so each choice is one `"namespace:path=value"` line in a list.
+- Migration: the first time `smwti-options.toml` does not exist and an old JSON file does, the old values are imported exactly; renamed keys do not exist (every release wrote the same format), unknown ids are kept, and anything invalid (a bad id, a value that is not true or false, a whole number or a text, a broken file) is logged and left at its default. The old files are never changed, moved or deleted. `smwti-client.toml` is unchanged.
+- No setting or screen was added or changed.
+
 ## 2026.11.6 (all ten builds)
 
 - Removed the hint text. The position screen no longer draws "Drag the panel where you want it" (`smwti.position.hint`), and the hidden-things screen no longer draws "Nothing is hidden." when the list is empty (`smwti.hidden.none`). The code that drew them and the language keys are gone. Overlay lines, settings names and key names are unchanged.

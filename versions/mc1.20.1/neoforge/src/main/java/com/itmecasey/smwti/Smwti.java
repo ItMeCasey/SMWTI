@@ -30,6 +30,7 @@ public final class Smwti {
     public Smwti() {
         IEventBus modBus = FMLJavaModLoadingContext.get().getModEventBus();
         ModLoadingContext.get().registerConfig(ModConfig.Type.CLIENT, SmwtiConfig.SPEC);
+        ModLoadingContext.get().registerConfig(ModConfig.Type.CLIENT, SmwtiOptionsConfig.SPEC, SmwtiOptionsConfig.FILE);
         ModLoadingContext.get().registerConfig(ModConfig.Type.SERVER, SmwtiServerConfig.SPEC);
         LookChannel.register();
         // Plugins other mods ship are found and created once every mod has been constructed.
