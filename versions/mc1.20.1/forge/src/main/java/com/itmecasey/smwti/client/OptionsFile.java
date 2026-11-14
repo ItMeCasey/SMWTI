@@ -1,16 +1,23 @@
 package com.itmecasey.smwti.client;
 
+import com.electronwill.nightconfig.toml.TomlParser;
 import com.itmecasey.smwti.OptionsCodec;
+import com.itmecasey.smwti.OptionsMigration;
 import com.itmecasey.smwti.Smwti;
 import com.itmecasey.smwti.SmwtiOptionsConfig;
 import com.itmecasey.smwti.api.SettingValues;
 import java.io.IOException;
+import java.io.Reader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.loading.FMLPaths;
 
 /**
@@ -20,8 +27,10 @@ import net.minecraftforge.fml.loading.FMLPaths;
  *
  * <p><b>Migrating.</b> Builds before 2026.11.7 kept them in {@code config/smwti-options.json} and the
  * hidden list in {@code config/smwti-hidden.json}. When {@code smwti-options.toml} did not exist at
- * startup, {@link #migrate()} imports what those files hold. It only reads them: the old files are
- * never changed, moved or deleted. Values that are not valid are logged and left at their defaults.
+ * startup, {@link #migrate()} imports both. {@code smwti-options.json} is then moved to
+ * {@code smwti-options.json.back} by {@link OptionsMigration} (only after the values were written
+ * and read back, and never if the file is broken or only partly readable). {@code smwti-hidden.json}
+ * is only read, never changed.
  */
 public final class OptionsFile {
     private static boolean migrated;
@@ -29,8 +38,8 @@ public final class OptionsFile {
     private OptionsFile() {
     }
 
-    private static Path legacy(String name) {
-        return FMLPaths.CONFIGDIR.get().resolve(name);
+    private static Path configDir() {
+        return FMLPaths.CONFIGDIR.get();
     }
 
     private static String read(Path file) {
@@ -42,35 +51,60 @@ public final class OptionsFile {
         }
     }
 
+    /** Writes the migrated values to the config file and reads the file back from disk. */
+    private static final OptionsMigration.Store STORE = new OptionsMigration.Store() {
+        @Override
+        public void write(Map<String, Object> values) {
+            SmwtiOptionsConfig.setValues(values);
+            SmwtiOptionsConfig.save();
+        }
+
+        @Override
+        public List<String> readBack() throws IOException {
+            try (Reader reader = Files.newBufferedReader(configDir().resolve(SmwtiOptionsConfig.FILE), StandardCharsets.UTF_8)) {
+                Object lines = new TomlParser().parse(reader).get("values");
+                List<String> result = new ArrayList<>();
+                if (lines instanceof List<?> list) {
+                    for (Object line : list) {
+                        result.add(String.valueOf(line));
+                    }
+                }
+                return result;
+            }
+        }
+    };
+
     /**
-     * Imports the two old JSON files once, only when {@code smwti-options.toml} was just created.
-     * Safe to call from either load method; it runs once per start.
+     * Imports the old files once, only when {@code smwti-options.toml} was just created. Safe to
+     * call from either load method; it runs once per start.
      */
     public static synchronized void migrate() {
         if (migrated || !SmwtiOptionsConfig.fresh() || !SmwtiOptionsConfig.loaded()) {
             return;
         }
         migrated = true;
-        Path optionsFile = legacy("smwti-options.json");
-        String options = read(optionsFile);
-        if (options != null) {
-            OptionsCodec.LegacyOptions result = OptionsCodec.readLegacyOptions(options);
-            result.problems().forEach(problem -> Smwti.LOGGER.warn("{}: {}; using the default", optionsFile, problem));
-            SmwtiOptionsConfig.setValues(result.values());
-            Smwti.LOGGER.info("Imported {} setting choice(s) from {} into smwti-options.toml; the old file is untouched",
-                    result.values().size(), optionsFile);
-        }
-        Path hiddenFile = legacy("smwti-hidden.json");
+        Path hiddenFile = configDir().resolve("smwti-hidden.json");
         String hidden = read(hiddenFile);
         if (hidden != null) {
             OptionsCodec.LegacyHidden result = OptionsCodec.readLegacyHidden(hidden);
             result.problems().forEach(problem -> Smwti.LOGGER.warn("{}: {}; skipped", hiddenFile, problem));
             SmwtiOptionsConfig.setHidden(result.ids());
-            Smwti.LOGGER.info("Imported {} hidden id(s) from {} into smwti-options.toml; the old file is untouched",
+            SmwtiOptionsConfig.save();
+            Smwti.LOGGER.info("Imported {} hidden id(s) from {} into smwti-options.toml; that file is left as it is",
                     result.ids().size(), hiddenFile);
         }
-        if (options != null || hidden != null) {
-            SmwtiOptionsConfig.save();
+        Path optionsFile = configDir().resolve("smwti-options.json");
+        String version = ModList.get().getModContainerById(Smwti.MODID)
+                .map(container -> container.getModInfo().getVersion().toString()).orElse("unknown");
+        OptionsMigration.Outcome outcome = OptionsMigration.migrate(optionsFile, version, LocalDate.now().toString(),
+                "config/" + SmwtiOptionsConfig.FILE, STORE);
+        switch (outcome.result()) {
+            case MOVED -> Smwti.LOGGER.info("Migrated {} setting choice(s): old file {} moved to {}, new config {}",
+                    outcome.imported(), optionsFile, outcome.backup(), configDir().resolve(SmwtiOptionsConfig.FILE));
+            case KEPT_UNREADABLE, KEPT_FAILED -> Smwti.LOGGER.warn("{}: {}; the file is left where it is and the settings it could not give use their defaults",
+                    optionsFile, outcome.message());
+            case NOTHING -> {
+            }
         }
     }
 
