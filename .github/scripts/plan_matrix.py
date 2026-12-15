@@ -30,6 +30,8 @@ ALL = [
     ("NeoForge 26.2", "versions/mc26.2/neoforge", "25", "26.2", "neoforge", "16498,10150,9638,9639"),
     ("Forge 26.3", "versions/mc26.3/forge", "25", "26.3", "forge", "17045,7498,9638,9639"),
     ("NeoForge 26.3", "versions/mc26.3/neoforge", "25", "26.3", "neoforge", "17045,10150,9638,9639"),
+    ("Forge 26.4", "versions/mc26.4/forge", "25", "26.4", "forge", "17552,7498,9638,9639"),
+    ("NeoForge 26.4", "versions/mc26.4/neoforge", "25", "26.4", "neoforge", "17552,10150,9638,9639"),
 ]
 ZERO = "0" * 40
 

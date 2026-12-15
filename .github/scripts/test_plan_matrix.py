@@ -88,13 +88,13 @@ class ReleaseMode(unittest.TestCase):
         v["versions/mc26.3/neoforge"] = "2026.11.5"
         root = self.make_tree(v)
         self.assertEqual(folders(pm.pick_for_release("2026.11.5", root)), ["versions/mc26.3/forge", "versions/mc26.3/neoforge"])
-        self.assertEqual(len(pm.pick_for_release("2026.11.2", root)), 8)
+        self.assertEqual(len(pm.pick_for_release("2026.11.2", root)), len(FOLDERS) - 2)
         self.assertEqual(pm.pick_for_release("2026.11.9", root), [])
         self.assertEqual(pm.newest_version(root), "2026.11.5")
 
     def test_all_modules_carry_the_tag(self):
         root = self.make_tree({f: "2026.12.1" for f in FOLDERS})
-        self.assertEqual(len(pm.pick_for_release("2026.12.1", root)), 10)
+        self.assertEqual(len(pm.pick_for_release("2026.12.1", root)), len(FOLDERS))
 
     def test_newest_version_sorts_numerically(self):
         v = {f: "2026.11.9" for f in FOLDERS}
@@ -150,7 +150,7 @@ class RealCommits(unittest.TestCase):
         self.check("4987b04", ["versions/mc26.3/forge", "versions/mc26.3/neoforge"])
 
     def test_six_older_builds(self):
-        self.check("323cc06", [e for e in FOLDERS if "mc26.2" not in e and "mc26.3" not in e])
+        self.check("323cc06", [e for e in FOLDERS if "mc26.2" not in e and "mc26.3" not in e and "mc26.4" not in e])
 
 
 class CurrentTree(unittest.TestCase):

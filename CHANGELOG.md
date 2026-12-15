@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026.12.1 (Forge 26.4 and NeoForge 26.4 only)
+
+- New builds for Minecraft 26.4 on Forge 67.0.4 and NeoForge 26.4.0.19-beta. Same features and screens as 26.3; the other ten builds are unchanged.
+- 26.4 changes handled: screens draw with `extractRenderState(graphics)` (the mouse position and frame time come from the graphics object, not arguments), the fluid sprite is drawn with `GuiPipeline.TEXTURED`, and the NeoForge overlay layer registers through `RegisterHudLayersEvent`.
+- The `smwti-api` jars for 26.4 publish with the release like the other versions.
+
+
 ## 2026.11.7 (all ten builds)
 
 - Everything that is a setting now lives in the loader's own config. The choices for the settings other mods add, and the list of blocks and entities you hid, moved from `config/smwti-options.json` and `config/smwti-hidden.json` to `config/smwti-options.toml` (Forge and NeoForge config, with comments). Their number is not known when the loader builds the config, so each choice is one `"namespace:path=value"` line in a list.

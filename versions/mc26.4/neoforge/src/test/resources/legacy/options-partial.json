@@ -1,0 +1,9 @@
+{
+  "examplemod:rows": 4,
+  "Bad Id": true,
+  "examplemod:ratio": 2.5,
+  "examplemod:list": [1, 2],
+  "examplemod:nothing": null,
+  "examplemod:unit": "fe",
+  "examplemod:huge": 99999999999
+}
