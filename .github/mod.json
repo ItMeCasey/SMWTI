@@ -1,5 +1,4 @@
 {
-  "forbidden_in_jar": "/dev/",
   "id": "smwti",
   "name": "SMWTI",
   "layout": "versions/mc{mc}/{loader}",
@@ -13,5 +12,6 @@
   "maven_api": {
     "artifact": "smwti-api",
     "package": "com/itmecasey/smwti/api/"
-  }
+  },
+  "strip_from_jar": "/devtest/"
 }
