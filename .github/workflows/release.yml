@@ -1,188 +1,53 @@
-name: Build and publish
-
-# Builds the loader and Minecraft versions whose own mod_version is the release version, runs the unit tests and
-# uploads those jars. It runs on every push of a tag like v2026.11.1 and on manual runs. Uploads happen only
-# for tag pushes and for manual runs with publish set to true. Builds with another version are not built at all
-# (see .github/scripts/plan_matrix.py); the run fails only when no build has the release version.
+name: release
 on:
   push:
-    tags:
-      - 'v*'
+    tags: ['v20*', '20*']
   workflow_dispatch:
     inputs:
+      release_type:
+        description: CurseForge release type
+        type: choice
+        options: [beta, alpha, release]
+        default: beta
       publish:
-        description: 'Upload the jars to CurseForge (and to Modrinth when UPLOAD_TO_MODRINTH is true)'
+        description: Upload to CurseForge
         type: boolean
         default: false
-
+      dry_run:
+        description: Print the CurseForge upload plan, uploading nothing
+        type: boolean
+        default: false
 permissions:
-  contents: read
-
+  contents: write
 jobs:
-  # Picks the builds whose own mod_version equals the release version: the tag without the v, the newest
-  # CHANGELOG heading for a manual run with publish set, or the newest mod_version for a manual dry run.
-  plan:
-    name: Pick the builds
+  ci:
+    uses: ItMeCasey/mod-ci/.github/workflows/release.yml@migrate14
+    with:
+      ci_ref: migrate14
+      release_type: ${{ inputs.release_type || 'beta' }}
+      publish: ${{ inputs.publish || false }}
+      dry_run: ${{ inputs.dry_run || false }}
+    secrets: inherit
+
+  # Kept from the old workflow and off unless the repository variable UPLOAD_TO_MODRINTH is set to true.
+  modrinth:
+    needs: ci
+    if: vars.UPLOAD_TO_MODRINTH == 'true' && (github.ref_type == 'tag' || inputs.publish) && !inputs.dry_run
     runs-on: ubuntu-latest
-    outputs:
-      matrix: ${{ steps.plan.outputs.matrix }}
-      any: ${{ steps.plan.outputs.any }}
     steps:
-      - uses: actions/checkout@v4
-      - id: plan
-        env:
-          PUBLISH: ${{ inputs.publish }}
-        run: |
-          release=""
-          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
-            release="${GITHUB_REF_NAME#v}"
-          elif [ "$PUBLISH" == "true" ]; then
-            release=$(grep -m1 '^## ' CHANGELOG.md | sed 's/^## //')
-          fi
-          python3 -I .github/scripts/plan_matrix.py release --tag "$release"
-
-  build:
-    name: ${{ matrix.name }}
-    needs: plan
-    if: needs.plan.outputs.any == 'true'
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix: ${{ fromJson(needs.plan.outputs.matrix) }}
-    defaults:
-      run:
-        working-directory: ${{ matrix.dir }}
-    steps:
-      - uses: actions/checkout@v4
-
-      # The plan job already picked only the builds that belong to this release. This step is kept, always
-      # reporting skip=false, so the Modrinth step below (gated off) stays exactly as it was.
-      - name: Decide whether this build is part of the release
-        id: gate
-        run: echo "skip=false" >> "$GITHUB_OUTPUT"
-
-      - uses: actions/setup-java@v4
+      - uses: actions/download-artifact@v5
         with:
-          distribution: temurin
-          java-version: ${{ matrix.java }}
-
-      - name: Build and test
-        run: |
-          chmod +x ./gradlew
-          ./gradlew --no-daemon build apiJar
-
-      - name: Find the jar
-        id: jar
-        run: |
-          jar=$(ls build/libs/smwti-${{ matrix.loader }}-${{ matrix.mc }}-*.jar | grep -v -- '-api' | head -1)
-          echo "path=$jar" >> "$GITHUB_OUTPUT"
-          echo "name=$(basename "$jar")" >> "$GITHUB_OUTPUT"
-          echo "version=$(grep '^mod_version=' gradle.properties | cut -d= -f2)" >> "$GITHUB_OUTPUT"
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ${{ steps.jar.outputs.name }}
-          path: ${{ matrix.dir }}/${{ steps.jar.outputs.path }}
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: api-${{ matrix.mc }}-${{ matrix.loader }}
-          path: ${{ matrix.dir }}/build/libs/smwti-${{ matrix.loader }}-${{ matrix.mc }}-*-api.jar
-          if-no-files-found: error
-
-      - name: Changelog for this version
-        id: changelog
-        if: (github.event_name == 'push' || inputs.publish)
-        run: |
-          notes=$(awk -v v="${{ steps.jar.outputs.version }}" '
-            $0 ~ "^## " v { on=1; next }
-            on && /^## / { exit }
-            on { print }' "$GITHUB_WORKSPACE/CHANGELOG.md" | sed -e :a -e '/^\n*$/{$d;N;ba' -e '}')
-          if [ -z "$notes" ]; then notes="SMWTI ${{ steps.jar.outputs.version }}."; fi
-          { echo "text<<EOF"; echo "$notes"; echo "EOF"; } >> "$GITHUB_OUTPUT"
-
-      - name: Upload to CurseForge
-        if: (startsWith(github.ref, 'refs/tags/v') || inputs.publish)
-        env:
-          CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
-          CHANGELOG: ${{ steps.changelog.outputs.text }}
-        run: |
-          meta=$(jq -n \
-            --arg changelog "$CHANGELOG" \
-            --arg name "SMWTI ${{ steps.jar.outputs.version }} for ${{ matrix.name }}" \
-            --argjson gv "[${{ matrix.cf_game_versions }}]" \
-            '{changelog: $changelog, changelogType: "text", displayName: $name, gameVersions: $gv, releaseType: "beta"}')
-          echo "$meta" > "$RUNNER_TEMP/meta.json"
-          ls -la "${{ steps.jar.outputs.path }}" "$RUNNER_TEMP/meta.json"
-          curl -sS --fail-with-body -H "X-Api-Token: $CURSEFORGE_TOKEN" \
-            -F "metadata=<$RUNNER_TEMP/meta.json" \
-            -F "file=@${{ steps.jar.outputs.path }}" \
-            https://minecraft.curseforge.com/api/projects/1781438/upload-file
-
-      # Modrinth is on hold: this step runs only when the repository variable UPLOAD_TO_MODRINTH is set to true.
-      - name: Upload to Modrinth
-        if: steps.gate.outputs.skip != 'true' && ((startsWith(github.ref, 'refs/tags/v') || inputs.publish) && vars.UPLOAD_TO_MODRINTH == 'true')
-        env:
+          pattern: jar-*
+          path: dist
+          merge-multiple: true
+      - env:
           MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
-          CHANGELOG: ${{ steps.changelog.outputs.text }}
         run: |
-          number="${{ steps.jar.outputs.version }}+${{ matrix.loader }}-${{ matrix.mc }}"
-          data=$(jq -n \
-            --arg number "$number" \
-            --arg name "SMWTI ${{ steps.jar.outputs.version }} for ${{ matrix.name }}" \
-            --arg file "${{ steps.jar.outputs.name }}" \
-            --arg changelog "$CHANGELOG" \
-            --arg mc "${{ matrix.mc }}" \
-            --arg loader "${{ matrix.loader }}" \
-            '{project_id: "CQb1zQ86", file_parts: [$file], version_number: $number, name: $name, version_type: "beta", loaders: [$loader], game_versions: [$mc], featured: false, dependencies: [], changelog: $changelog}')
-          echo "$data" > "$RUNNER_TEMP/data.json"
-          curl -sf -H "Authorization: $MODRINTH_TOKEN" -H "User-Agent: ItMeCasey/SMWTI" \
-            -F "data=<$RUNNER_TEMP/data.json" \
-            -F "${{ steps.jar.outputs.name }}=@${{ steps.jar.outputs.path }}" \
-            https://api.modrinth.com/v2/version
-
-  # The API jars go to our Maven as com.itmecasey:smwti-api:<mc>-<loader>-<version>. Needs the repository secrets MAVEN_SSH_KEY,
-  # MAVEN_SSH_TARGET and MAVEN_SSH_KNOWN_HOSTS; without them it only prints a warning. A version already there is left alone.
-  maven:
-    name: Our Maven
-    needs: build
-    if: startsWith(github.ref, 'refs/tags/v') || inputs.publish
-    runs-on: ubuntu-latest
-    env:
-      MAVEN_SSH_KEY: ${{ secrets.MAVEN_SSH_KEY }}
-      MAVEN_SSH_TARGET: ${{ secrets.MAVEN_SSH_TARGET }}
-      MAVEN_SSH_KNOWN_HOSTS: ${{ secrets.MAVEN_SSH_KNOWN_HOSTS }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: api-*
-          path: api
-      - run: |
-          if [ -z "$MAVEN_SSH_KEY" ] || [ -z "$MAVEN_SSH_TARGET" ] || [ -z "$MAVEN_SSH_KNOWN_HOSTS" ]; then
-            echo "::warning::The MAVEN_SSH_* secrets are not set; the API jars are not on our Maven."
-            exit 0
-          fi
-          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then version="${GITHUB_REF_NAME#v}"; else version=$(grep -m1 '^## ' CHANGELOG.md | sed 's/^## //'); fi
-          install -d -m 700 ~/.ssh
-          printf '%s\n' "$MAVEN_SSH_KEY" > ~/.ssh/maven_key && chmod 600 ~/.ssh/maven_key
-          printf '%s\n' "$MAVEN_SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
-          MAVEN_SSH_KEY_FILE=~/.ssh/maven_key python3 .github/scripts/publish_maven.py --artifact smwti-api --mod smwti --jars api --version "$version"
-
-  # A release tag must match at least one build, or nothing would be uploaded.
-  verify:
-    name: A build matches the release version
-    needs: plan
-    if: startsWith(github.ref, 'refs/tags/v') || inputs.publish
-    runs-on: ubuntu-latest
-    steps:
-      - name: Check that some build has the release version
-        env:
-          ANY: ${{ needs.plan.outputs.any }}
-          MATRIX: ${{ needs.plan.outputs.matrix }}
-        run: |
-          echo "builds with the release version: $MATRIX"
-          if [ "$ANY" != "true" ]; then
-            echo "No build has the release version (the tag, or the newest CHANGELOG heading), so there is nothing to release"
-            exit 1
-          fi
+          for path in dist/smwti-*.jar; do
+            file=$(basename "$path")
+            [[ "$file" =~ ^smwti-(forge|neoforge)-mc([0-9.]+)-([0-9.]+)\.jar$ ]] || { echo "unexpected jar $file"; exit 1; }
+            loader=${BASH_REMATCH[1]}; mc=${BASH_REMATCH[2]}; version=${BASH_REMATCH[3]}
+            jq -n --arg number "$version+$loader-$mc" --arg name "SMWTI $version for $loader $mc" --arg file "$file" --arg mc "$mc" --arg loader "$loader" \
+              '{project_id: "CQb1zQ86", file_parts: [$file], version_number: $number, name: $name, version_type: "beta", loaders: [$loader], game_versions: [$mc], featured: false, dependencies: [], changelog: ("SMWTI " + $number)}' > data.json
+            curl -sf -H "Authorization: $MODRINTH_TOKEN" -H "User-Agent: ItMeCasey/SMWTI" -F "data=<data.json" -F "$file=@$path" https://api.modrinth.com/v2/version
+          done

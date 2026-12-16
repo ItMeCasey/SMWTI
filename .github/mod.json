@@ -1,0 +1,17 @@
+{
+  "forbidden_in_jar": "/dev/",
+  "id": "smwti",
+  "name": "SMWTI",
+  "layout": "versions/mc{mc}/{loader}",
+  "tasks": [
+    "build",
+    "apiJar"
+  ],
+  "curseforge": {
+    "project_id": 1781438
+  },
+  "maven_api": {
+    "artifact": "smwti-api",
+    "package": "com/itmecasey/smwti/api/"
+  }
+}
