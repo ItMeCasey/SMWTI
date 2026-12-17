@@ -1,0 +1,37 @@
+folder: SMWTI
+name: Show Me What This Is (SMWTI)
+discord: https://discord.gg/VbtvpNAhuK
+summary: Point at any block or creature to see what it is, where it came from and what it's doing.
+intro: A small panel tells you what you're looking at, which mod it comes from and what state it's in, from crop growth to chest contents.
+sections:
+- header: features
+  title: Features
+  text: '- **Blocks:** crop growth, redstone power, furnace progress, spawner mobs and more, with a badge when you hold the right tool.
+
+    - **Containers and machines:** items, fluids and energy inside.
+
+    - **Creatures:** health, armor, effects, owners and villager jobs.
+
+    - **Five themes,** and your own from a resource pack.
+
+    - **Drag the panel** wherever you want it.'
+- header: compat
+  title: Compatibility
+  text: '- ModJS scripting
+
+    - Resource packs can hide, rename or add lines
+
+    - A plugin API for mod makers'
+faq:
+- - Does it need to be on the server?
+  - No. With it on the server you also see container contents, tanks, energy and machine progress.
+- - Does it load Jade or The One Probe plugins?
+  - No. Mods add support through SMWTI's own plugins.
+- - Can I use it in my modpack?
+  - Yes.
+series: ItMeCasey
+related:
+- BEI
+- ControlF
+- OrangePeel
+wiki: https://itmecasey.com/wiki/smwti/
