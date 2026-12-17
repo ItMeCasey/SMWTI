@@ -1,5 +1,7 @@
 # Show Me What This Is (SMWTI)
 
+[![Discord](https://img.shields.io/badge/Discord-Join-5865F2?logo=discord&logoColor=white)](https://discord.gg/VbtvpNAhuK)
+
 A look-at overlay for Minecraft Forge and NeoForge, for 26.3, 26.2, 26.1.2, 1.21.1 and 1.20.1. Point at a block or an entity and a small panel at the top of the screen tells you what it is, which mod it comes from and, where a mod says so, what state it is in: a crop's growth, a creature's health, a machine's progress.
 
 It exists because the usual overlay mods (Jade, The One Probe) do not cover every loader and Minecraft version SMWTI does, and WTHIT is the only other choice on 26.1.2. SMWTI is inspired by them but shares no code with them.
