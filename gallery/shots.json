@@ -1,0 +1,133 @@
+{
+  "name": "SMWTI",
+  "jar": "versions/mc1.21.1/neoforge/build/libs/smwti-neoforge-1.21.1-2026.*[0-9].jar",
+  "preset": "homestead",
+  "setup": [
+    {
+      "cmd": "gamerule doDaylightCycle false"
+    },
+    {
+      "cmd": "gamerule doWeatherCycle false"
+    },
+    {
+      "cmd": "gamerule doMobSpawning false"
+    },
+    {
+      "cmd": "gamerule announceAdvancements false"
+    },
+    {
+      "cmd": "gamerule randomTickSpeed 0"
+    },
+    {
+      "cmd": "time set 4200"
+    },
+    {
+      "cmd": "weather clear"
+    },
+    {
+      "cmd": "kill @e[type=!player]"
+    },
+    {
+      "cmd": "clear @s"
+    },
+    {
+      "cmd": "fill -3 -60 -5 3 -58 -3 minecraft:air"
+    },
+    {
+      "cmd": "setblock 2 -60 -5 minecraft:spruce_planks"
+    },
+    {
+      "cmd": "setblock 2 -59 -5 minecraft:furnace[facing=north,lit=true]{BurnTime:30000s,CookTime:80s,CookTimeTotal:30000s,Items:[{Slot:0b,id:\"minecraft:raw_iron\",count:12},{Slot:1b,id:\"minecraft:coal\",count:8}]}"
+    },
+    {
+      "cmd": "setblock 1 -60 -4 minecraft:spruce_planks"
+    },
+    {
+      "cmd": "setblock 1 -59 -4 minecraft:chest[facing=north]{Items:[{Slot:0b,id:\"minecraft:diamond\",count:7},{Slot:1b,id:\"minecraft:bread\",count:23},{Slot:2b,id:\"minecraft:gold_ingot\",count:12},{Slot:3b,id:\"minecraft:emerald\",count:5}]}"
+    },
+    {
+      "cmd": "setblock -1 -60 -4 minecraft:farmland[moisture=7]"
+    },
+    {
+      "cmd": "setblock -1 -59 -4 minecraft:wheat[age=5]"
+    },
+    {
+      "cmd": "setblock -2 -60 -5 minecraft:spruce_planks"
+    },
+    {
+      "cmd": "setblock -2 -59 -5 minecraft:beehive[facing=north,honey_level=4]"
+    },
+    {
+      "hud": true
+    },
+    {
+      "cmd": "tp @s 0.5 -60 -7 -44 9"
+    },
+    {
+      "wait": 60
+    }
+  ],
+  "shots": [
+    {
+      "file": "smwti_demo.gif",
+      "record": "demo",
+      "title": "Point at it",
+      "description": "Smelting progress, what's in the chest, how grown the wheat is, how full the hive is.",
+      "zoom": 1.0,
+      "focus": [
+        0.5,
+        1
+      ],
+      "steps": [
+        {
+          "wait": 40
+        },
+        {
+          "record": "demo"
+        },
+        {
+          "wait": 26
+        },
+        {
+          "pan": {
+            "yaw": 29,
+            "ticks": 12
+          }
+        },
+        {
+          "wait": 30
+        },
+        {
+          "pan": {
+            "yaw": 31,
+            "ticks": 14
+          }
+        },
+        {
+          "wait": 30
+        },
+        {
+          "pan": {
+            "yaw": 28,
+            "ticks": 12
+          }
+        },
+        {
+          "wait": 34
+        },
+        {
+          "pan": {
+            "yaw": -88,
+            "ticks": 22
+          }
+        },
+        {
+          "wait": 4
+        },
+        {
+          "record": null
+        }
+      ]
+    }
+  ]
+}
