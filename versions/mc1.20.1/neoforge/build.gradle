@@ -102,3 +102,10 @@ tasks.register('apiJar', Jar) {
         include 'com/itmecasey/smwti/api/**'
     }
 }
+
+java {
+    withSourcesJar()
+}
+tasks.matching { it.name == 'sourcesJar' }.configureEach {
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}
